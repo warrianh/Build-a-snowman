@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build a Snowman! — зимова гра</title>
+<style>
+:root{--navy:#123b59;--blue:#287da5;--ice:#e9f8ff;--ink:#17384d;--gold:#ffca67}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family: "Trebuchet MS", Arial, sans-serif;color:var(--ink);background:linear-gradient(180deg,#dff4ff 0%,#f5fbff 55%,#d9eff8 100%)}
+header{text-align:center;padding:24px 16px 12px}
+h1{margin:0;color:#124768;font-size:clamp(28px,5vw,42px);letter-spacing:.5px}
+header p{margin:8px 0 0;font-size:16px;color:#42677d}
+main{width:min(1100px,94vw);margin:0 auto 28px;display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:stretch}
+.panel{background:#ffffffd9;border:1px solid #c8e6f3;border-radius:24px;box-shadow:0 10px 28px #164b6812;padding:20px}
+.scene{position:relative;min-height:510px;overflow:hidden;background:linear-gradient(#d9f1fc 0 63%,#f9fdff 63%);border-radius:20px;border:1px solid #c5e4f1}
+.scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 18%,#fff 0 3px,transparent 4px),radial-gradient(circle at 78% 15%,#fff 0 4px,transparent 5px),radial-gradient(circle at 90% 38%,#fff 0 3px,transparent 4px),radial-gradient(circle at 30% 35%,#fff 0 3px,transparent 4px);opacity:.9}
+.moon{position:absolute;right:34px;top:30px;width:58px;height:58px;border-radius:50%;background:#fff5d5;box-shadow:0 0 25px #fff8}
+.hill{position:absolute;bottom:-35px;left:-8%;width:116%;height:160px;background:#fff;border-radius:50% 50% 0 0}
+.snowman-wrap{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);width:min(330px,82%);height:400px;display:flex;align-items:flex-end;justify-content:center}
+.snowman{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 4px #6d9eb433)}
+.part{opacity:0;transition:opacity .35s ease,transform .45s ease;transform-origin:center}
+.part.show{opacity:1}
+.base{opacity:1}
+.status{text-align:center;position:absolute;bottom:12px;left:0;right:0;font-weight:700;color:#31647e}
+.side h2{margin:0 0 6px;color:#174e6d;font-size:23px}
+.instruction{margin:0 0 14px;color:#527286;font-size:14px;line-height:1.4}
+.progress-row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:14px 0 8px;font-weight:700}
+.progress{height:12px;background:#e5f2f8;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#4aa8d1,#2e789f);border-radius:20px;transition:width .35s}
+.snowballs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 18px}
+.snowball{border:2px solid #b9dce9;background:radial-gradient(circle at 35% 28%,white,#d9f2fc 70%);color:#27617c;border-radius:50%;aspect-ratio:1;min-width:0;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #b5d9e7;transition:.18s}
+.snowball:hover:not(:disabled){transform:translateY(-3px);border-color:#4c9fc3}
+.snowball.selected{outline:3px solid #ffcf73;border-color:#e9a83d}
+.snowball:disabled{opacity:.28;cursor:default;box-shadow:none;filter:grayscale(.5)}
+.question-box{background:#eff9fd;border:1px solid #d3eaf4;border-radius:17px;padding:16px;min-height:145px}
+.question-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#66899b;font-weight:800}
+.question{font-size:clamp(19px,3vw,24px);font-weight:800;margin:7px 0 14px;color:#174b68}
+.answer-row{display:flex;gap:8px}
+input{width:100%;min-width:0;border:2px solid #c8e2ed;border-radius:12px;padding:12px 13px;font-size:16px;color:#17384d;outline:none}
+input:focus{border-color:#4c9fc3}
+button.action{border:0;border-radius:12px;padding:12px 16px;background:#1e6f96;color:white;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
+button.action:hover{background:#155675}
+button.action:disabled{opacity:.45;cursor:default}
+.feedback{min-height:48px;margin:12px 0 0;font-size:14px;line-height:1.45;font-weight:700}
+.feedback.good{color:#23794d}.feedback.bad{color:#b34c43}
+.bottomline{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:8px}
+.small{font-size:12px;color:#6a8796}
+.reset{background:transparent!important;color:#477186!important;border:1px solid #bdd9e5!important;padding:9px 12px!important}
+.finish{display:none;text-align:center;padding:18px;background:#fff7df;border:1px solid #f2d99a;border-radius:16px;margin-top:14px}
+.finish h3{margin:0 0 6px;color:#8a5a13}
+@media(max-width:760px){main{grid-template-columns:1fr}.scene{min-height:430px}.snowman-wrap{height:350px}.panel{padding:16px}.snowballs{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>☃️ Build a Snowman!</h1>
+  <p>Обирай сніжку, перекладай фразу англійською та допоможи сніговичку вирости!</p>
+</header>
+<main>
+<section class="panel">
+ <div class="scene">
+  <div class="moon"></div><div class="hill"></div>
+  <div class="snowman-wrap">
+   <svg class="snowman" viewBox="0 0 320 400" role="img" aria-label="Сніговик, який поступово прикрашається">
+    <!-- Тіло та голова є від самого початку -->
+    <ellipse class="base" cx="160" cy="300" rx="91" ry="88" fill="#f8fdff" stroke="#b9dce9" stroke-width="5"/>
+    <circle class="base" cx="160" cy="145" r="67" fill="#fbfeff" stroke="#b9dce9" stroke-width="5"/>
+    <!-- Ноги -->
+    <ellipse class="base" cx="111" cy="382" rx="31" ry="12" fill="#d6edf7" stroke="#a8d0e2" stroke-width="3"/>
+    <ellipse class="base" cx="209" cy="382" rx="31" ry="12" fill="#d6edf7" stroke="#a8d0e2" stroke-width="3"/>
+    <!-- Руки -->
+    <g class="part" data-part="0" stroke="#815a3b" stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M76 260 L35 222 L20 199 M35 222 L13 222 M35 222 L40 198"/>
+      <path d="M244 260 L285 222 L300 199 M285 222 L307 222 M285 222 L280 198"/>
+    </g>
+    <!-- Ґудзики -->
+    <g class="part" data-part="1" fill="#28627b" stroke="#b7e2ef" stroke-width="3">
+      <circle cx="160" cy="260" r="9"/><circle cx="160" cy="295" r="9"/><circle cx="160" cy="330" r="9"/>
+    </g>
+    <!-- Очі -->
+    <g class="part" data-part="2" fill="#17445d">
+      <circle cx="137" cy="143" r="8"/><circle cx="183" cy="143" r="8"/>
+      <circle cx="139" cy="140" r="2.5" fill="white"/><circle cx="185" cy="140" r="2.5" fill="white"/>
+    </g>
+    <!-- Ніс -->
+    <path class="part" data-part="3" d="M158 153 Q181 158 204 168 Q180 177 158 163Z" fill="#f2a34b" stroke="#d88432" stroke-width="2"/>
+    <!-- Рот -->
+    <path class="part" data-part="4" d="M145 174 Q160 187 175 174" fill="none" stroke="#285c73" stroke-width="4" stroke-linecap="round"/>
+    <!-- Шарф -->
+    <g class="part" data-part="5">
+      <path d="M99 203 Q160 222 221 203 L218 222 Q160 242 102 222Z" fill="#d94f58" stroke="#b83d48" stroke-width="2"/>
+      <path d="M194 222 L214 226 L208 274 L185 270Z" fill="#e86b70" stroke="#b83d48" stroke-width="2"/>
+      <path d="M191 265 L210 268 M189 272 L208 275" stroke="#b83d48" stroke-width="3"/>
+    </g>
+    <!-- Шапка -->
+    <g class="part" data-part="6">
+      <path d="M111 85 Q115 29 160 25 Q205 29 209 85Z" fill="#276b91" stroke="#1b5275" stroke-width="3"/>
+      <path d="M103 84 Q160 72 217 84 L216 99 Q160 110 104 99Z" fill="#3d8db2" stroke="#1b5275" stroke-width="3"/>
+      <circle cx="160" cy="25" r="10" fill="#fff"/>
+    </g>
+    <!-- Щічки -->
+    <g class="part" data-part="7" fill="#f4a8a5" opacity=".8"><ellipse cx="119" cy="162" rx="11" ry="6"/><ellipse cx="201" cy="162" rx="11" ry="6"/></g>
+    <!-- Рукавички -->
+    <g class="part" data-part="8" fill="#d94f58" stroke="#b83d48" stroke-width="2"><circle cx="20" cy="199" r="11"/><circle cx="300" cy="199" r="11"/></g>
+    <!-- Мітла/лопатка поруч -->
+    <g class="part" data-part="9" stroke="#936a42" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M270 360 L292 275"/><path d="M281 273 L303 278 L294 296 L276 290Z" fill="#e5b65c" stroke="#936a42"/>
+    </g>
+   </svg>
+  </div>
+  <div class="status" id="snowStatus">Твій сніговичок чекає на прикраси!</div>
+ </div>
+</section>
+<section class="panel side">
+ <h2>Збери сніговичка</h2>
+ <p class="instruction">Натисни на будь-яку сніжку. Прочитай українську фразу та введи її переклад англійською. За правильну відповідь сніговичок отримає нову частинку!</p>
+ <div class="progress-row"><span>Твій прогрес</span><span id="progressText">0 / 10</span></div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div class="snowballs" id="snowballs"></div>
+ <div class="question-box">
+  <div class="question-label">Переклади англійською</div>
+  <div class="question" id="question">Обери сніжку ❄️</div>
+  <div class="answer-row">
+   <input id="answer" type="text" placeholder="Your answer..." autocomplete="off" disabled>
+   <button class="action" id="check" disabled>Перевірити</button>
+  </div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+ </div>
+ <div class="finish" id="finish">
+  <h3>🎉 Чудова робота! Сніговичок готовий!</h3>
+  Ти правильно переклав усі 10 фраз. Можна починати зимові розваги!
+ </div>
+ <div class="bottomline">
+  <span class="small">Підказка: уважно стеж за дієсловами!</span>
+  <button class="action reset" id="reset">Почати спочатку</button>
+ </div>
+</section>
+</main>
+<script>
+const tasks = [
+ {ua:"розчищати сніг лопатою", answers:["shovel snow"]},
+ {ua:"кататися на лижах", answers:["go skiing"]},
+ {ua:"піти на прогулянку", answers:["go for a walk"]},
+ {ua:"кататися на ковзанах", answers:["go ice skating"]},
+ {ua:"зробити снігового янгола", answers:["make a snow angel"]},
+ {ua:"грати в хокей", answers:["play hockey"]},
+ {ua:"кататися на сноуборді", answers:["go snowboarding"]},
+ {ua:"ліпити сніговика", answers:["make a snowman","build a snowman"]},
+ {ua:"гратися сніжками", answers:["play snowballs","have a snowball fight","throw snowballs"]},
+ {ua:"пити гарячий шоколад", answers:["drink hot chocolate"]}
+];
+const snowballs=document.getElementById('snowballs');
+const question=document.getElementById('question');
+const answer=document.getElementById('answer');
+const check=document.getElementById('check');
+const feedback=document.getElementById('feedback');
+const bar=document.getElementById('bar');
+const progressText=document.getElementById('progressText');
+const finish=document.getElementById('finish');
+const snowStatus=document.getElementById('snowStatus');
+let selected=null, completed=new Set();
+function renderBalls(){
+ snowballs.innerHTML='';
+ tasks.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.className='snowball'+(selected===i?' selected':'');
+  b.textContent=completed.has(i)?'✓':(i+1);
+  b.title=completed.has(i)?'Виконано':'Сніжка '+(i+1);
+  b.disabled=completed.has(i);
+  b.addEventListener('click',()=>selectTask(i));
+  snowballs.appendChild(b);
+ });
+}
+function selectTask(i){
+ selected=i;renderBalls();
+ question.textContent=tasks[i].ua;
+ answer.disabled=false;check.disabled=false;
+ answer.value='';answer.focus();
+ feedback.className='feedback';feedback.textContent='Введи переклад і натисни «Перевірити».';
+}
+function normalize(s){return s.toLowerCase().trim().replace(/[.!?,;:]/g,'').replace(/\s+/g,' ');}
+function checkAnswer(){
+ if(selected===null)return;
+ const given=normalize(answer.value);
+ if(!given){feedback.className='feedback bad';feedback.textContent='Спочатку введи свою відповідь 🙂';return;}
+ const correct=tasks[selected].answers.some(a=>normalize(a)===given);
+ if(correct){
+  completed.add(selected);
+  const count=completed.size;
+  const part=document.querySelector('[data-part="'+(count-1)+'"]');
+  if(part)part.classList.add('show');
+  bar.style.width=(count*10)+'%';
+  progressText.textContent=count+' / 10';
+  snowStatus.textContent=count<10?'Сніговичок росте! Ще трішки — і він буде готовий!':'Ура! Твій сніговичок повністю готовий!';
+  feedback.className='feedback good';
+  feedback.textContent='Правильно! Молодець! Сніговичок отримав нову деталь. ☃️';
+  selected=null;answer.value='';answer.disabled=true;check.disabled=true;
+  question.textContent='Обери наступну сніжку ❄️';
+  renderBalls();
+  if(count===10)finish.style.display='block';
+ }else{
+  feedback.className='feedback bad';
+  feedback.textContent='Не зовсім правильно. Сніговичок поки не росте — спробуй ще раз!';
+  answer.focus();answer.select();
+ }
+}
+check.addEventListener('click',checkAnswer);
+answer.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer();});
+document.getElementById('reset').addEventListener('click',()=>{
+ selected=null;completed.clear();
+ document.querySelectorAll('.part').forEach(p=>p.classList.remove('show'));
+ bar.style.width='0%';progressText.textContent='0 / 10';
+ snowStatus.textContent='Твій сніговичок чекає на прикраси!';
+ question.textContent='Обери сніжку ❄️';answer.value='';answer.disabled=true;check.disabled=true;
+ feedback.className='feedback';feedback.textContent='';
+ finish.style.display='none';renderBalls();
+});
+renderBalls();
+</script>
+</body>
+</html>
